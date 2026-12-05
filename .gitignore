@@ -1,0 +1,28 @@
+# Reports & Presentations (do not commit)
+*.docx
+*.doc
+*.pptx
+*.ppt
+*.pdf
+
+# Secrets & environment
+firmware/esp32/include/secrets.h
+backend/.env
+appsettings.*.json
+*.env
+mqtt/passwd
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# PlatformIO / Arduino / IDE / OS
+.pio/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db

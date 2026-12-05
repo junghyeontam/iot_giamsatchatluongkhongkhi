@@ -1,0 +1,20 @@
+{
+  "name": "DC Exhaust Fan (5V)",
+  "author": "AirGuard IoT Team",
+  "pins": [
+    "",
+    "",
+    "",
+    "VCC",
+    "GND",
+    "",
+    "",
+    "",
+    "",
+    ""
+  ],
+  "display": {
+    "width": 96,
+    "height": 112
+  }
+}

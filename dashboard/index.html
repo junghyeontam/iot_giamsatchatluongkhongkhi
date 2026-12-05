@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirGuard IoT — Giám sát chất lượng không khí</title>
+  <link rel="stylesheet" href="styles.css?v=1.5.0" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Login View -->
+  <section id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-mark">AG</span>
+        <div>
+          <h1>AirGuard IoT</h1>
+          <p class="subtitle">Giám sát &amp; điều khiển chất lượng không khí (LAN)</p>
+        </div>
+      </div>
+      <form id="login-form">
+        <label for="login-username">Tên đăng nhập</label>
+        <input id="login-username" type="text" required autocomplete="username" placeholder="admin hoặc viewer" />
+
+        <label for="login-password">Mật khẩu</label>
+        <input id="login-password" type="password" required autocomplete="current-password" />
+
+        <button type="submit" class="btn btn-primary full-width">Đăng nhập</button>
+        <p id="login-error" class="error-text hidden"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Authenticated App -->
+  <div id="app-view" class="app-shell hidden">
+    <!-- Left Navigation Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Thanh điều hướng">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">AG</div>
+        <div class="brand-meta">
+          <span class="brand-title">AirGuard</span>
+          <span class="brand-sub">Telemetry Console</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-label">Hệ thống</div>
+        <button class="tab-btn active" data-tab="overview">
+          <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="2" y="2" width="5" height="5" rx="1"/>
+            <rect x="9" y="2" width="5" height="5" rx="1"/>
+            <rect x="2" y="9" width="5" height="5" rx="1"/>
+            <rect x="9" y="9" width="5" height="5" rx="1"/>
+          </svg>
+          <span>Tổng quan</span>
+        </button>
+
+        <button class="tab-btn" data-tab="detail">
+          <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M2 12h12M3 9l3-3 3 2 4-4"/>
+          </svg>
+          <span>Thiết bị &amp; Điều khiển</span>
+        </button>
+
+        <button class="tab-btn" data-tab="alerts">
+          <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M8 2.5L14 13H2L8 2.5zM8 6.5v3M8 11.2v.4"/>
+          </svg>
+          <span>Cảnh báo</span>
+          <span id="open-alert-badge" class="badge hidden">0</span>
+        </button>
+
+        <button class="tab-btn" data-tab="commands">
+          <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M3 5h10M10 2.5L13 5l-3 2.5M13 11H3M6 8.5L3 11l3 2.5"/>
+          </svg>
+          <span>Lịch sử lệnh</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div id="user-avatar" class="user-avatar">AD</div>
+          <div class="user-meta">
+            <div id="user-label" class="user-name"></div>
+            <div class="user-role-sub">Quản trị hệ thống</div>
+          </div>
+          <button id="logout-btn" class="btn btn-outline btn-xs" title="Đăng xuất">Thoát</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Workspace -->
+    <div class="workspace">
+      <div id="system-banner" class="system-banner hidden" role="alert">
+        <strong>Cảnh báo hệ thống:</strong>
+        <span id="system-banner-text"></span>
+      </div>
+
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-toggle-btn" class="btn btn-outline btn-xs mobile-only" type="button">Menu</button>
+          <div class="breadcrumb">
+            <span class="bc-root">AirGuard</span>
+            <span class="bc-sep">/</span>
+            <span id="breadcrumb-current" class="bc-current">Tổng quan</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="ws-indicator" class="pill pill-neutral">WS: Đang kết nối</span>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- 1. Overview Page -->
+        <section id="tab-overview" class="tab-panel">
+          <div class="overview-top-grid">
+            <div class="card compact-card">
+              <div class="card-head">
+                <span class="card-title">Thiết bị</span>
+                <div class="actions-row">
+                  <button id="refresh-overview-btn" class="btn btn-outline btn-xs">Tải lại</button>
+                  <button id="open-add-device-btn" class="btn btn-primary btn-xs admin-only hidden">+ Thêm thiết bị</button>
+                </div>
+              </div>
+              <div class="kpi-row">
+                <div class="kpi-tile">
+                  <div class="kpi-label">Online</div>
+                  <div id="ov-dev-online" class="kpi-value text-ok">0</div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-label">Offline</div>
+                  <div id="ov-dev-offline" class="kpi-value text-muted">0</div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-label">Tổng số</div>
+                  <div id="ov-dev-total" class="kpi-value">0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card compact-card">
+              <div class="card-head">
+                <span class="card-title">Cảnh báo</span>
+                <button type="button" class="btn btn-outline btn-xs quick-tab-btn" data-tab="alerts">Xem danh sách</button>
+              </div>
+              <div class="kpi-row">
+                <div class="kpi-tile">
+                  <div class="kpi-label">Danger</div>
+                  <div id="ov-alarm-danger" class="kpi-value text-danger">0</div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-label">Đang mở</div>
+                  <div id="ov-alarm-open" class="kpi-value text-warn">0</div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-label">Tổng lượt</div>
+                  <div id="ov-alarm-total" class="kpi-value">0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card compact-card">
+              <div class="card-head">
+                <span class="card-title">Dịch vụ nền</span>
+                <span class="mono-tag">LAN</span>
+              </div>
+              <div class="usage-list">
+                <div class="usage-row">
+                  <span class="usage-name">SQL Server</span>
+                  <span id="svc-db-status" class="usage-status">-</span>
+                  <div class="usage-bar"><div id="svc-db-bar" class="usage-bar-fill"></div></div>
+                </div>
+                <div class="usage-row">
+                  <span class="usage-name">MQTT Broker</span>
+                  <span id="svc-mqtt-status" class="usage-status">-</span>
+                  <div class="usage-bar"><div id="svc-mqtt-bar" class="usage-bar-fill"></div></div>
+                </div>
+                <div class="usage-row">
+                  <span class="usage-name">Telegram Bot</span>
+                  <span id="svc-tg-status" class="usage-status">-</span>
+                  <div class="usage-bar"><div id="svc-tg-bar" class="usage-bar-fill"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inline Add Device Form (Admin only) -->
+          <div id="add-device-card" class="card compact-card hidden">
+            <div class="card-head">
+              <span class="card-title">Thêm thiết bị mới</span>
+            </div>
+            <form id="add-device-form" class="grid-form">
+              <div>
+                <label for="new-device-id">Device ID</label>
+                <input id="new-device-id" type="text" required placeholder="esp32-02" />
+              </div>
+              <div>
+                <label for="new-device-name">Tên thiết bị</label>
+                <input id="new-device-name" type="text" required placeholder="Phòng lab" />
+              </div>
+              <div>
+                <label for="new-device-location">Vị trí</label>
+                <input id="new-device-location" type="text" placeholder="Tầng 3" />
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Tạo thiết bị</button>
+                <button type="button" id="cancel-add-device-btn" class="btn btn-outline btn-sm">Hủy</button>
+              </div>
+            </form>
+            <div id="created-token-box" class="token-box hidden"></div>
+          </div>
+
+          <div class="section-bar">
+            <h3>Danh sách thiết bị</h3>
+            <div class="actions-row">
+              <button type="button" class="btn btn-outline btn-xs quick-tab-btn" data-tab="detail">Mở chi tiết</button>
+              <button type="button" class="btn btn-outline btn-xs quick-tab-btn" data-tab="commands">Lịch sử lệnh</button>
+            </div>
+          </div>
+          <div id="device-grid" class="device-grid"></div>
+        </section>
+
+        <!-- 2. Device Detail Page -->
+        <section id="tab-detail" class="tab-panel hidden">
+          <!-- Compact Single-Line Device Header -->
+          <div class="device-bar">
+            <div class="device-bar-left">
+              <h2 id="hero-device-name">Chưa chọn thiết bị</h2>
+              <span id="detail-online">-</span>
+              <span id="detail-level">-</span>
+              <div class="device-meta-inline">
+                <span id="hero-device-id" class="mono-meta">ID: -</span>
+                <span class="meta-sep">·</span>
+                <span id="hero-device-loc">Vị trí: -</span>
+                <span class="meta-sep">·</span>
+                <span id="hero-last-seen" class="mono-meta">Cập nhật: -</span>
+              </div>
+            </div>
+            <div class="device-bar-right">
+              <select id="detail-device-select" aria-label="Chọn thiết bị"></select>
+              <button type="button" class="btn btn-outline btn-xs quick-tab-btn" data-tab="overview">Danh sách</button>
+              <button id="delete-detail-device-btn" type="button" class="btn btn-danger-outline btn-xs admin-only hidden">Xóa</button>
+            </div>
+          </div>
+
+          <!-- 4 Compact Telemetry Metric Tiles -->
+          <div class="tb-kpi-grid">
+            <div class="card tb-kpi-card sensor-mq135">
+              <div class="tb-kpi-head">
+                <span class="tb-kpi-title">MQ-135 · Khí / Khói</span>
+                <span id="kpi-mq135-range" class="tb-kpi-sub">W:- / D:-</span>
+              </div>
+              <div class="tb-kpi-val-row">
+                <div class="tb-kpi-number"><span id="detail-gas">-</span><span class="tb-kpi-unit">ADC</span></div>
+              </div>
+              <svg id="spark-mq135" class="sparkline" viewBox="0 0 180 28" preserveAspectRatio="none"></svg>
+            </div>
+
+            <div class="card tb-kpi-card sensor-mq2">
+              <div class="tb-kpi-head">
+                <span class="tb-kpi-title">MQ-2 · Gas / Khói</span>
+                <span id="kpi-mq2-range" class="tb-kpi-sub">W:- / D:-</span>
+              </div>
+              <div class="tb-kpi-val-row">
+                <div class="tb-kpi-number"><span id="detail-mq2">-</span><span class="tb-kpi-unit">ADC</span></div>
+              </div>
+              <svg id="spark-mq2" class="sparkline" viewBox="0 0 180 28" preserveAspectRatio="none"></svg>
+            </div>
+
+            <div class="card tb-kpi-card sensor-temp">
+              <div class="tb-kpi-head">
+                <span class="tb-kpi-title">DHT11 · Nhiệt độ</span>
+                <span id="kpi-temp-range" class="tb-kpi-sub">W:- / D:-</span>
+              </div>
+              <div class="tb-kpi-val-row">
+                <div class="tb-kpi-number"><span id="detail-temp">-</span><span class="tb-kpi-unit">°C</span></div>
+                <span id="kpi-temp-minmax" class="tb-kpi-sub">Min/Max: -</span>
+              </div>
+              <svg id="spark-temp" class="sparkline" viewBox="0 0 180 28" preserveAspectRatio="none"></svg>
+            </div>
+
+            <div class="card tb-kpi-card sensor-hum">
+              <div class="tb-kpi-head">
+                <span class="tb-kpi-title">DHT11 · Độ ẩm</span>
+                <span id="kpi-hum-range" class="tb-kpi-sub">W:- / D:-</span>
+              </div>
+              <div class="tb-kpi-val-row">
+                <div class="tb-kpi-number"><span id="detail-hum">-</span><span class="tb-kpi-unit">%</span></div>
+                <span id="kpi-hum-minmax" class="tb-kpi-sub">Min/Max: -</span>
+              </div>
+              <svg id="spark-hum" class="sparkline" viewBox="0 0 180 28" preserveAspectRatio="none"></svg>
+              <span id="detail-dht" class="hidden"></span>
+            </div>
+          </div>
+
+          <!-- Split Workspace: Left Telemetry Charts | Right Control & Threshold Matrix -->
+          <div class="tb-split-grid">
+            <div class="tb-col-main">
+              <div class="card chart-card">
+                <div class="panel-header compact">
+                  <h3>MQ-135 &amp; MQ-2 theo thời gian</h3>
+                  <div class="actions-row">
+                    <select id="history-range-select" aria-label="Lọc theo thời gian">
+                      <option value="live" selected>Trực tiếp (Liên tục)</option>
+                      <option value="5">5 phút gần nhất</option>
+                      <option value="15">15 phút gần nhất</option>
+                      <option value="60">1 giờ gần nhất</option>
+                      <option value="360">6 giờ gần nhất</option>
+                      <option value="1440">24 giờ gần nhất</option>
+                    </select>
+                    <button id="load-history-btn" class="btn btn-outline btn-xs">Tải lại</button>
+                  </div>
+                </div>
+                <div class="chart-wrap">
+                  <canvas id="gas-chart"></canvas>
+                </div>
+                <div class="chart-stats-bar">
+                  <span>TB MQ-135: <strong id="avg-mq135">-</strong></span>
+                  <span>TB MQ-2: <strong id="avg-mq2">-</strong></span>
+                  <span>Số mẫu: <strong id="chart-sample-count">0</strong></span>
+                </div>
+              </div>
+
+              <div class="card chart-card">
+                <div class="panel-header compact">
+                  <h3>Nhiệt độ (°C) &amp; Độ ẩm (%)</h3>
+                </div>
+                <div class="chart-wrap chart-wrap-sm">
+                  <canvas id="env-chart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="tb-col-side">
+              <!-- Compact Device Control Panel -->
+              <div class="card compact-card">
+                <div class="panel-header compact">
+                  <h3>Điều khiển thiết bị</h3>
+                  <div class="control-status-pills">
+                    <span id="badge-current-mode" class="pill pill-neutral">Mode: -</span>
+                    <span id="badge-current-fan" class="pill pill-neutral">Quạt: -</span>
+                    <span id="badge-current-buzzer" class="pill pill-neutral">Còi: -</span>
+                  </div>
+                </div>
+
+                <div class="ctrl-matrix">
+                  <div class="ctrl-row">
+                    <span class="ctrl-name">Chế độ</span>
+                    <div class="btn-group segmented-group">
+                      <button id="btn-mode-auto" type="button" class="btn btn-outline btn-xs control-btn">Auto</button>
+                      <button id="btn-mode-manual" type="button" class="btn btn-outline btn-xs control-btn">Manual</button>
+                    </div>
+                  </div>
+                  <div class="ctrl-row">
+                    <span class="ctrl-name">Quạt hút</span>
+                    <div class="btn-group segmented-group">
+                      <button id="btn-fan-on" type="button" class="btn btn-outline btn-xs control-btn">Bật</button>
+                      <button id="btn-fan-off" type="button" class="btn btn-outline btn-xs control-btn">Tắt</button>
+                    </div>
+                  </div>
+                  <div class="ctrl-row">
+                    <span class="ctrl-name">Còi báo</span>
+                    <div class="btn-group segmented-group">
+                      <button id="btn-buzzer-on" type="button" class="btn btn-outline btn-xs control-btn">Bật</button>
+                      <button id="btn-buzzer-off" type="button" class="btn btn-outline btn-xs control-btn">Tắt</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ctrl-emergency">
+                  <button id="btn-silence-manual" type="button" class="btn btn-danger-outline btn-xs full-width">Chuyển Manual &amp; Tắt còi + quạt ngay</button>
+                </div>
+
+                <p id="viewer-hint" class="hint-xs"></p>
+                <div id="cmd-feedback" class="feedback-banner hidden"></div>
+              </div>
+
+              <!-- Compact Threshold Matrix Table -->
+              <div class="card compact-card">
+                <div class="panel-header compact">
+                  <h3>Cấu hình ngưỡng</h3>
+                  <span id="config-status-pill" class="pill pill-neutral">-</span>
+                </div>
+                <form id="threshold-form">
+                  <table class="threshold-matrix">
+                    <thead>
+                      <tr>
+                        <th>Cảm biến</th>
+                        <th>Warning</th>
+                        <th>Danger</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>
+                          <span class="th-sensor">MQ-135</span>
+                          <span class="th-unit">ADC</span>
+                        </td>
+                        <td><input id="input-warn" type="number" min="1" aria-label="MQ-135 WARNING" required /></td>
+                        <td><input id="input-danger" type="number" min="2" aria-label="MQ-135 DANGER" required /></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="th-sensor">MQ-2</span>
+                          <span class="th-unit">ADC</span>
+                        </td>
+                        <td><input id="input-mq2-warn" type="number" min="1" aria-label="MQ-2 WARNING" required /></td>
+                        <td><input id="input-mq2-danger" type="number" min="2" aria-label="MQ-2 DANGER" required /></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="th-sensor">Nhiệt độ</span>
+                          <span class="th-unit">°C</span>
+                        </td>
+                        <td><input id="input-temp-warn" type="number" min="1" max="99" step="0.5" aria-label="Nhiệt độ WARNING" required /></td>
+                        <td><input id="input-temp-danger" type="number" min="2" max="100" step="0.5" aria-label="Nhiệt độ DANGER" required /></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="th-sensor">Độ ẩm</span>
+                          <span class="th-unit">%</span>
+                        </td>
+                        <td><input id="input-hum-warn" type="number" min="1" max="99" step="0.5" aria-label="Độ ẩm WARNING" required /></td>
+                        <td><input id="input-hum-danger" type="number" min="2" max="100" step="0.5" aria-label="Độ ẩm DANGER" required /></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div class="threshold-footer">
+                    <span id="config-version-info" class="hint-xs"></span>
+                    <button id="btn-save-thresholds" type="submit" class="btn btn-primary btn-sm">Lưu &amp; đồng bộ</button>
+                  </div>
+                </form>
+                <div id="config-feedback" class="feedback-banner hidden"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Alerts Page -->
+        <section id="tab-alerts" class="tab-panel hidden">
+          <div class="panel-header">
+            <h2>Danh sách cảnh báo</h2>
+            <div class="actions-row">
+              <label class="checkbox-label">
+                <input id="alerts-open-only" type="checkbox" checked />
+                Chỉ hiện cảnh báo đang mở
+              </label>
+              <button id="refresh-alerts-btn" class="btn btn-outline btn-xs">Tải lại</button>
+            </div>
+          </div>
+          <div class="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Thiết bị</th>
+                  <th>Nguồn</th>
+                  <th>Mức</th>
+                  <th>MQ-135 / MQ-2</th>
+                  <th>Thời điểm kích hoạt</th>
+                  <th>Đóng lúc</th>
+                  <th>Xác nhận</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="alerts-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. Command History Page -->
+        <section id="tab-commands" class="tab-panel hidden">
+          <div class="panel-header">
+            <h2>Lịch sử lệnh điều khiển</h2>
+            <div class="actions-row">
+              <select id="cmd-device-select" aria-label="Chọn thiết bị xem lịch sử lệnh"></select>
+              <button id="refresh-commands-btn" class="btn btn-outline btn-xs">Tải lại</button>
+            </div>
+          </div>
+          <div class="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Command ID</th>
+                  <th>Nội dung lệnh</th>
+                  <th>Trạng thái</th>
+                  <th>Phản hồi (Ack)</th>
+                  <th>Tạo lúc</th>
+                  <th>Gửi lúc</th>
+                  <th>Ack lúc</th>
+                </tr>
+              </thead>
+              <tbody id="commands-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js?v=1.5.1"></script>
+</body>
+</html>

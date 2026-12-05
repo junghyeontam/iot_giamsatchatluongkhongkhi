@@ -1,0 +1,7 @@
+[wokwi]
+version = 1
+firmware = '.pio/build/esp32dev/firmware.bin'
+elf = '.pio/build/esp32dev/firmware.elf'
+
+# Mo comment dong duoi neu muon ket noi Wokwi VS Code voi Mosquitto local qua cong RFC2217
+# rfc2217ServerPort = 4000

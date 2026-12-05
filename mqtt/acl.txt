@@ -1,0 +1,19 @@
+# AirGuard IoT - Mosquitto ACL (Section 7 of spec.md)
+#
+# Backend service account:
+# - Subscribe all airguard/#
+# - Publish cmd and config for any device
+user backend
+topic read airguard/#
+topic write airguard/+/cmd
+topic write airguard/+/config
+
+# Device pattern (%u matches MQTT username = deviceId, e.g. esp32-01):
+# - Publish telemetry, status, ack, config_ack
+# - Subscribe cmd, config
+pattern write airguard/%u/telemetry
+pattern write airguard/%u/status
+pattern write airguard/%u/ack
+pattern write airguard/%u/config_ack
+pattern read airguard/%u/cmd
+pattern read airguard/%u/config

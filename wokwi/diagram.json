@@ -1,0 +1,310 @@
+{
+  "version": 1,
+  "author": "AirGuard IoT Team",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-gas-sensor",
+      "id": "mq2",
+      "top": -15,
+      "left": -300,
+      "attrs": {
+        "ppm": "150",
+        "threshold": "4.4"
+      }
+    },
+    {
+      "type": "wokwi-gas-sensor",
+      "id": "mq135",
+      "top": 95,
+      "left": -300,
+      "attrs": {
+        "ppm": "180",
+        "threshold": "4.4"
+      }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 215,
+      "left": -280,
+      "attrs": {
+        "mode": "smooth",
+        "volume": "0.6"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_alarm",
+      "top": 228,
+      "left": -195,
+      "attrs": {
+        "color": "red",
+        "label": "ALARM"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_alarm",
+      "top": 294,
+      "left": -170,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled",
+      "top": 20,
+      "left": 195,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht11",
+      "top": 10,
+      "left": 385,
+      "attrs": {
+        "temperature": "28",
+        "humidity": "62"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_dht_pullup",
+      "top": 138,
+      "left": 475,
+      "attrs": {
+        "value": "10000"
+      }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_fan",
+      "top": 220,
+      "left": 195,
+      "attrs": {
+        "transistor": "npn"
+      }
+    },
+    {
+      "type": "wokwi-vcc",
+      "id": "vcc_fan",
+      "top": 168,
+      "left": 345,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "sw_fan_pwr",
+      "top": 228,
+      "left": 375,
+      "attrs": {
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_fan_idle",
+      "top": 215,
+      "left": 445,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_fan_on",
+      "top": 300,
+      "left": 445,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_fan_idle",
+      "top": 170,
+      "left": 535,
+      "attrs": {
+        "color": "yellow",
+        "flip": "1",
+        "label": "FAN OFF"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_fan_on",
+      "top": 265,
+      "left": 535,
+      "attrs": {
+        "color": "green",
+        "flip": "1",
+        "label": "FAN ON"
+      }
+    },
+    {
+      "type": "wokwi-gnd",
+      "id": "gnd_fan",
+      "top": 335,
+      "left": 605,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_title",
+      "top": -132,
+      "left": -240,
+      "attrs": {
+        "text": "=== AIRGUARD IoT v1.2 - ESP32 AIR QUALITY & GAS LEAK MONITOR ==="
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_legend",
+      "top": -104,
+      "left": -240,
+      "attrs": {
+        "text": "Quy uoc day: Do=+5V | Cam=+3.3V | Den=GND | Xanh/Ngoc/Vang/Tim=Tin hieu"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_mq2",
+      "top": -44,
+      "left": -315,
+      "attrs": {
+        "text": "MQ-2: Ro ri Gas (GPIO34)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_mq135",
+      "top": 66,
+      "left": -315,
+      "attrs": {
+        "text": "MQ-135: Khi & Khoi (GPIO35)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_divider",
+      "top": 164,
+      "left": -315,
+      "attrs": {
+        "text": "Mach that: cau chia ap\nR1=10k / R2=20k (<=3.3V)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_buzzer",
+      "top": 352,
+      "left": -315,
+      "attrs": {
+        "text": "COI BAO DONG + LED (GPIO27)\n[Mach that: NPN 2N2222 + Diode 1N4148]"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_oled",
+      "top": 112,
+      "left": 192,
+      "attrs": {
+        "text": "OLED SSD1306 128x64 (0x3C)\nSDA=GPIO21 | SCL=GPIO22"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_dht",
+      "top": -72,
+      "left": 370,
+      "attrs": {
+        "text": "DHT11 (Sim: DHT22) -> GPIO4\n+ R=10k Pull-up (3.3V)"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_sw",
+      "top": 176,
+      "left": 392,
+      "attrs": {
+        "text": "CB/Cong tac\nnguon quat"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_relay",
+      "top": 368,
+      "left": 155,
+      "attrs": {
+        "text": "RELAY QUAT HUT (GPIO26, Active-HIGH)\nNguon rieng 5V + Cong tac bao ve + Chung GND"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "txt_fan",
+      "top": 368,
+      "left": 485,
+      "attrs": {
+        "text": "TAI QUAT HUT\nNO=Chay | NC=Dung"
+      }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "mq2:AOUT", "esp:34", "green", [ "h88", "v65.7", "h79.6" ] ],
+    [ "mq2:GND", "esp:GND.1", "black", [ "h58", "v132.1", "h109.6" ] ],
+    [ "mq2:VCC", "esp:5V", "red", [ "h43", "v170.4", "h124.6" ] ],
+
+    [ "mq135:AOUT", "esp:35", "cyan", [ "h103", "v-34.7", "h64.6" ] ],
+    [ "mq135:GND", "esp:GND.1", "black", [ "h58", "v22.1", "h109.6" ] ],
+    [ "mq135:VCC", "esp:5V", "red", [ "h43", "v60.4", "h124.6" ] ],
+
+    [ "esp:27", "buzzer:2", "magenta", [ "h-49.6", "v208.2", "h-198", "v-34" ] ],
+    [ "esp:27", "r_alarm:2", "magenta", [ "h-49.6", "v174.85", "h-66.2" ] ],
+    [ "r_alarm:1", "led_alarm:A", "magenta", [ "v-29.65" ] ],
+    [ "buzzer:1", "esp:GND.1", "black", [ "v22", "h148", "v-167.4", "h109.6" ] ],
+    [ "led_alarm:C", "buzzer:1", "black", [ "v51", "h-73" ] ],
+
+    [ "oled:GND", "esp:GND.2", "black", [ "v-22.5", "h-68.2", "v24.8", "h-64.2" ] ],
+    [ "oled:SCL", "esp:22", "purple", [ "v-36.5", "h-104.1", "v58", "h-47.2" ] ],
+    [ "oled:SDA", "esp:21", "blue", [ "v-48.5", "h-130.9", "v98.8", "h-30.2" ] ],
+    [ "oled:VCC", "esp:3V3", "orange", [ "v-62.5", "h-260.6", "v64.8", "h22.6" ] ],
+
+    [ "dht11:SDA", "esp:4", "gold", [ "v19.1", "h-308.7" ] ],
+    [ "dht11:GND", "esp:GND.3", "black", [ "v35.1", "h-253.8", "v-73.6", "h-74.2" ] ],
+    [ "dht11:VCC", "oled:VCC", "orange", [ "v10", "h-35", "v-170.9", "h-122.4" ] ],
+    [ "r_dht_pullup:1", "dht11:SDA", "gold", [ "h-65.5" ] ],
+    [ "r_dht_pullup:2", "oled:VCC", "orange", [ "h16", "v-179.65", "h-307.2", "v62.5" ] ],
+
+    [ "esp:26", "relay_fan:IN", "limegreen", [ "h-34.6", "v143", "h225" ] ],
+    [ "vcc_fan:VCC", "relay_fan:VCC", "red", [ "v6", "h-174", "v36.7", "h12" ] ],
+    [ "relay_fan:GND", "esp:GND.3", "black", [ "h-20", "v-162", "h-74.2" ] ],
+    [ "relay_fan:GND", "gnd_fan:GND", "black", [ "h-20", "v104", "h442" ] ],
+
+    [ "vcc_fan:VCC", "sw_fan_pwr:1", "red", [ "v74", "h24.5", "v-8" ] ],
+    [ "sw_fan_pwr:2", "relay_fan:COM", "red", [ "v14", "h-49", "v-26.3", "h-33.3" ] ],
+    [ "relay_fan:NC", "r_fan_idle:1", "gold", [ "h24", "v-19.45", "h112.3" ] ],
+    [ "r_fan_idle:2", "led_fan_idle:A", "gold", [ "h46.2" ] ],
+    [ "led_fan_idle:C", "gnd_fan:GND", "black", [ "v14", "h55", "v109" ] ],
+
+    [ "relay_fan:NO", "r_fan_on:1", "limegreen", [ "h24", "v46.35", "h112.3" ] ],
+    [ "r_fan_on:2", "led_fan_on:A", "limegreen", [ "h46.2" ] ],
+    [ "led_fan_on:C", "gnd_fan:GND", "black", [ "v18", "h55", "v10" ] ]
+  ],
+  "serialMonitor": {
+    "display": "always"
+  },
+  "dependencies": {}
+}
