@@ -135,7 +135,9 @@ function switchTab(tabName) {
   const sidebar = document.getElementById("sidebar");
   if (sidebar) sidebar.classList.remove("is-open");
 
-  if (tabName === "detail") {
+  if (tabName === "overview") {
+    renderOverview();
+  } else if (tabName === "detail") {
     renderDeviceDetail();
     if (state.selectedDeviceId) {
       loadTelemetryHistory();
@@ -824,19 +826,94 @@ async function submitThresholds(event) {
 
 // --- Charts (High contrast for black-and-white printing) ---
 
+const LIVE_WINDOWS = {
+  live30: { seconds: 30, maxPoints: 20, label: "30 giây" },
+  live: { seconds: 60, maxPoints: 30, label: "60 giây" },
+  live120: { seconds: 120, maxPoints: 60, label: "2 phút" },
+};
+
+function getChartWindowConfig(range) {
+  if (LIVE_WINDOWS[range]) {
+    const cfg = LIVE_WINDOWS[range];
+    return {
+      isLive: true,
+      windowMs: cfg.seconds * 1000,
+      maxPoints: cfg.maxPoints,
+      label: cfg.label,
+    };
+  }
+  const minutes = parseInt(range, 10) || 15;
+  const label =
+    minutes >= 60 ? `${minutes / 60} giờ` : `${minutes} phút`;
+  return {
+    isLive: false,
+    windowMs: minutes * 60 * 1000,
+    maxPoints: null,
+    label,
+  };
+}
+
+function makeVerticalGradient(ctx, topColor, bottomColor) {
+  return (context) => {
+    const { chart } = context;
+    const { chartArea } = chart;
+    if (!chartArea) return topColor;
+    const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+    gradient.addColorStop(0, topColor);
+    gradient.addColorStop(1, bottomColor);
+    return gradient;
+  };
+}
+
+function sanitizeEnvValue(val) {
+  if (typeof val !== "number" || Number.isNaN(val)) return null;
+  // Filter occasional DHT11 cold-start 0°C / 0% glitch so auto-scale stays sharp
+  if (val <= 0) return null;
+  return val;
+}
+
 function initCharts() {
   if (typeof Chart === "undefined") return;
   const gasCtx = document.getElementById("gas-chart").getContext("2d");
   const envCtx = document.getElementById("env-chart").getContext("2d");
+  const hdRatio = Math.max(window.devicePixelRatio || 1, 2);
 
   const commonLegend = {
+    position: "top",
+    align: "center",
     labels: {
-      boxWidth: 14,
-      boxHeight: 2,
-      padding: 10,
-      color: "#475569",
-      font: { size: 11 },
+      usePointStyle: true,
+      pointStyle: "line",
+      boxWidth: 18,
+      boxHeight: 3,
+      padding: 14,
+      color: "#334155",
+      font: {
+        family: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        size: 11.5,
+        weight: "600",
+      },
     },
+  };
+
+  const commonTooltip = {
+    backgroundColor: "rgba(15, 23, 42, 0.94)",
+    titleColor: "#f8fafc",
+    bodyColor: "#e2e8f0",
+    borderColor: "rgba(148, 163, 184, 0.28)",
+    borderWidth: 1,
+    padding: 10,
+    cornerRadius: 8,
+    displayColors: true,
+    boxPadding: 5,
+    titleFont: { size: 11.5, weight: "600" },
+    bodyFont: { size: 11.5, weight: "500" },
+  };
+
+  const latestPointRadius = (ctx) => {
+    const len = ctx.dataset.data.length;
+    if (len === 0) return 0;
+    return ctx.dataIndex === len - 1 ? 4 : 0;
   };
 
   state.gasChart = new Chart(gasCtx, {
@@ -847,62 +924,113 @@ function initCharts() {
         {
           label: "MQ-135 (Khí/Khói)",
           data: [],
-          borderColor: "#1f2937",
-          backgroundColor: "rgba(31, 41, 55, 0.06)",
-          borderWidth: 1.75,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          pointHitRadius: 8,
-          tension: 0.15,
+          borderColor: "#0f172a",
+          backgroundColor: makeVerticalGradient(
+            gasCtx,
+            "rgba(15, 23, 42, 0.16)",
+            "rgba(15, 23, 42, 0.0)"
+          ),
+          borderWidth: 2.25,
+          borderCapStyle: "round",
+          borderJoinStyle: "round",
+          pointRadius: latestPointRadius,
+          pointBackgroundColor: "#0f172a",
+          pointBorderColor: "#ffffff",
+          pointBorderWidth: 1.5,
+          pointHoverRadius: 5,
+          pointHitRadius: 10,
+          tension: 0.28,
+          cubicInterpolationMode: "monotone",
           fill: true,
         },
         {
           label: "MQ-2 (Gas/Khói)",
           data: [],
           borderColor: "#dc2626",
-          backgroundColor: "rgba(220, 38, 38, 0.05)",
-          borderWidth: 1.75,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          pointHitRadius: 8,
-          tension: 0.15,
-          fill: false,
+          backgroundColor: makeVerticalGradient(
+            gasCtx,
+            "rgba(220, 38, 38, 0.14)",
+            "rgba(220, 38, 38, 0.0)"
+          ),
+          borderWidth: 2.25,
+          borderCapStyle: "round",
+          borderJoinStyle: "round",
+          pointRadius: latestPointRadius,
+          pointBackgroundColor: "#dc2626",
+          pointBorderColor: "#ffffff",
+          pointBorderWidth: 1.5,
+          pointHoverRadius: 5,
+          pointHitRadius: 10,
+          tension: 0.28,
+          cubicInterpolationMode: "monotone",
+          fill: true,
         },
         {
           label: "MQ-135 WARNING",
           data: [],
           borderColor: "#d97706",
-          borderWidth: 1.25,
-          borderDash: [5, 4],
+          borderWidth: 1.4,
+          borderDash: [6, 4],
           pointRadius: 0,
+          pointHoverRadius: 0,
           fill: false,
         },
         {
           label: "MQ-135 DANGER",
           data: [],
           borderColor: "#b91c1c",
-          borderWidth: 1.25,
-          borderDash: [2, 3],
+          borderWidth: 1.4,
+          borderDash: [3, 3],
           pointRadius: 0,
+          pointHoverRadius: 0,
           fill: false,
         },
       ],
     },
     options: {
+      devicePixelRatio: hdRatio,
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
+      normalized: true,
       interaction: { mode: "index", intersect: false },
-      plugins: { legend: commonLegend },
+      plugins: {
+        legend: commonLegend,
+        tooltip: {
+          ...commonTooltip,
+          callbacks: {
+            label: (ctx) => {
+              const v = ctx.parsed.y;
+              if (v === null || v === undefined) return `${ctx.dataset.label}: -`;
+              return `${ctx.dataset.label}: ${Math.round(v)} ADC`;
+            },
+          },
+        },
+      },
       scales: {
         y: {
           beginAtZero: true,
-          grid: { color: "#eef2f5" },
-          ticks: { font: { size: 10 }, color: "#64748b" },
+          grace: "12%",
+          border: { display: false },
+          grid: { color: "#e2e8f0", tickLength: 0 },
+          ticks: {
+            padding: 8,
+            font: { size: 11, weight: "500" },
+            color: "#475569",
+          },
         },
         x: {
-          grid: { color: "#f8fafb" },
-          ticks: { maxTicksLimit: 8, maxRotation: 0, font: { size: 10 }, color: "#64748b" },
+          border: { color: "#cbd5e1" },
+          grid: { color: "rgba(226, 232, 240, 0.45)", drawTicks: false },
+          ticks: {
+            maxTicksLimit: 7,
+            autoSkip: true,
+            autoSkipPadding: 18,
+            maxRotation: 0,
+            padding: 6,
+            font: { size: 11, weight: "500" },
+            color: "#475569",
+          },
         },
       },
     },
@@ -916,53 +1044,124 @@ function initCharts() {
         {
           label: "Nhiệt độ (°C)",
           data: [],
-          borderColor: "#0f5e53",
-          borderWidth: 1.75,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          pointHitRadius: 8,
-          tension: 0.15,
+          borderColor: "#0d9488",
+          backgroundColor: makeVerticalGradient(
+            envCtx,
+            "rgba(13, 148, 136, 0.16)",
+            "rgba(13, 148, 136, 0.0)"
+          ),
+          borderWidth: 2.25,
+          borderCapStyle: "round",
+          borderJoinStyle: "round",
+          pointRadius: latestPointRadius,
+          pointBackgroundColor: "#0d9488",
+          pointBorderColor: "#ffffff",
+          pointBorderWidth: 1.5,
+          pointHoverRadius: 5,
+          pointHitRadius: 10,
+          tension: 0.28,
+          cubicInterpolationMode: "monotone",
+          spanGaps: true,
+          fill: true,
           yAxisID: "yTemp",
         },
         {
           label: "Độ ẩm (%)",
           data: [],
           borderColor: "#2563eb",
-          borderWidth: 1.75,
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          pointHitRadius: 8,
-          tension: 0.15,
+          backgroundColor: makeVerticalGradient(
+            envCtx,
+            "rgba(37, 99, 235, 0.12)",
+            "rgba(37, 99, 235, 0.0)"
+          ),
+          borderWidth: 2.25,
+          borderCapStyle: "round",
+          borderJoinStyle: "round",
+          pointRadius: latestPointRadius,
+          pointBackgroundColor: "#2563eb",
+          pointBorderColor: "#ffffff",
+          pointBorderWidth: 1.5,
+          pointHoverRadius: 5,
+          pointHitRadius: 10,
+          tension: 0.28,
+          cubicInterpolationMode: "monotone",
+          spanGaps: true,
+          fill: true,
           yAxisID: "yHum",
         },
       ],
     },
     options: {
+      devicePixelRatio: hdRatio,
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
+      normalized: true,
       interaction: { mode: "index", intersect: false },
-      plugins: { legend: commonLegend },
+      plugins: {
+        legend: commonLegend,
+        tooltip: {
+          ...commonTooltip,
+          callbacks: {
+            label: (ctx) => {
+              const v = ctx.parsed.y;
+              if (v === null || v === undefined) return `${ctx.dataset.label}: -`;
+              const unit = ctx.dataset.yAxisID === "yTemp" ? "°C" : "%";
+              return `${ctx.dataset.label}: ${v.toFixed(1)} ${unit}`;
+            },
+          },
+        },
+      },
       scales: {
         x: {
-          grid: { color: "#f8fafb" },
-          ticks: { maxTicksLimit: 8, maxRotation: 0, font: { size: 10 }, color: "#64748b" },
+          border: { color: "#cbd5e1" },
+          grid: { color: "rgba(226, 232, 240, 0.45)", drawTicks: false },
+          ticks: {
+            maxTicksLimit: 7,
+            autoSkip: true,
+            autoSkipPadding: 18,
+            maxRotation: 0,
+            padding: 6,
+            font: { size: 11, weight: "500" },
+            color: "#475569",
+          },
         },
         yTemp: {
           type: "linear",
           position: "left",
-          title: { display: true, text: "°C", font: { size: 10 }, color: "#0f5e53" },
-          grid: { color: "#eef2f5" },
-          ticks: { font: { size: 10 }, color: "#64748b" },
+          beginAtZero: false,
+          grace: "20%",
+          border: { display: false },
+          title: { display: true, text: "°C", font: { size: 11, weight: "600" }, color: "#0d9488" },
+          grid: { color: "#e2e8f0", tickLength: 0 },
+          ticks: {
+            padding: 8,
+            font: { size: 11, weight: "500" },
+            color: "#0f766e",
+          },
         },
         yHum: {
           type: "linear",
           position: "right",
-          min: 0,
-          max: 100,
-          title: { display: true, text: "%", font: { size: 10 }, color: "#2563eb" },
+          beginAtZero: false,
+          grace: "20%",
+          afterDataLimits: (scale) => {
+            if (scale.min < 0) scale.min = 0;
+            if (scale.max > 100) scale.max = 100;
+            if (scale.max - scale.min < 8) {
+              const mid = (scale.max + scale.min) / 2;
+              scale.min = Math.max(0, Math.floor(mid - 4));
+              scale.max = Math.min(100, Math.ceil(mid + 4));
+            }
+          },
+          border: { display: false },
+          title: { display: true, text: "%", font: { size: 11, weight: "600" }, color: "#2563eb" },
           grid: { drawOnChartArea: false },
-          ticks: { font: { size: 10 }, color: "#64748b" },
+          ticks: {
+            padding: 8,
+            font: { size: 11, weight: "500" },
+            color: "#1d4ed8",
+          },
         },
       },
     },
@@ -1018,13 +1217,17 @@ function updateChartStatsAndSparklines() {
 
   const elAvg135 = document.getElementById("avg-mq135");
   const elAvg2 = document.getElementById("avg-mq2");
+  const elAvgTemp = document.getElementById("avg-temp");
+  const elAvgHum = document.getElementById("avg-hum");
   const elCount = document.getElementById("chart-sample-count");
   const elTempMm = document.getElementById("kpi-temp-minmax");
   const elHumMm = document.getElementById("kpi-hum-minmax");
 
   if (elAvg135) elAvg135.textContent = avg(gasVals, 0);
   if (elAvg2) elAvg2.textContent = avg(mq2Vals, 0);
-  if (elCount) elCount.textContent = String(state.gasChart.data.labels.length);
+  if (elAvgTemp) elAvgTemp.textContent = tempVals.some((v) => typeof v === "number") ? `${avg(tempVals, 1)} °C` : "-";
+  if (elAvgHum) elAvgHum.textContent = humVals.some((v) => typeof v === "number") ? `${avg(humVals, 1)} %` : "-";
+  if (elCount) elCount.textContent = String(state.gasChart.data.datasets[0].data.length);
   if (elTempMm) elTempMm.textContent = minMax(tempVals, "°C");
   if (elHumMm) elHumMm.textContent = minMax(humVals, "%");
 }
@@ -1034,15 +1237,25 @@ function getSelectedChartRange() {
   return el ? el.value : "live";
 }
 
+function updateLiveWindowIndicators(cfg) {
+  const winEl = document.getElementById("chart-window-label");
+  if (winEl) winEl.textContent = cfg.label;
+  ["live-badge", "env-live-badge"].forEach((id) => {
+    const badge = document.getElementById(id);
+    if (badge) badge.classList.toggle("hidden", !cfg.isLive);
+  });
+}
+
 async function loadTelemetryHistory() {
   const dev = getSelectedDevice();
   if (!dev || !state.gasChart || !state.envChart) return;
 
   const range = getSelectedChartRange();
-  const isLive = range === "live";
-  const minutes = isLive ? 5 : parseInt(range, 10) || 15;
+  const cfg = getChartWindowConfig(range);
+  updateLiveWindowIndicators(cfg);
+
   const now = new Date();
-  const from = new Date(now.getTime() - minutes * 60 * 1000).toISOString();
+  const from = new Date(now.getTime() - cfg.windowMs).toISOString();
   const to = now.toISOString();
 
   // Always fetch raw points (bucket=0) so charts stay smooth and never clump into 1-min blocks
@@ -1051,24 +1264,26 @@ async function loadTelemetryHistory() {
   );
   if (!res.ok) return;
 
-  let rows = res.data;
-  if (isLive && rows.length > 120) {
-    rows = rows.slice(-120);
+  let rows = res.data || [];
+  if (cfg.isLive && cfg.maxPoints && rows.length > cfg.maxPoints) {
+    rows = rows.slice(-cfg.maxPoints);
   }
 
   state.chartTimestamps = rows.map((r) => new Date(r.ts).getTime());
   const labels = rows.map((r) => formatChartLabel(r.ts));
-  state.gasChart.data.labels = labels;
+
+  // IMPORTANT: assign independent label arrays to each chart so push/shift never double-mutates!
+  state.gasChart.data.labels = [...labels];
   state.gasChart.data.datasets[0].data = rows.map((r) => r.gas);
   state.gasChart.data.datasets[1].data = rows.map((r) => r.mq2 ?? null);
   state.gasChart.data.datasets[2].data = rows.map(() => dev.thresholds.warn);
   state.gasChart.data.datasets[3].data = rows.map(() => dev.thresholds.danger);
-  state.gasChart.update();
+  state.gasChart.update("none");
 
-  state.envChart.data.labels = labels;
-  state.envChart.data.datasets[0].data = rows.map((r) => r.temp);
-  state.envChart.data.datasets[1].data = rows.map((r) => r.hum);
-  state.envChart.update();
+  state.envChart.data.labels = [...labels];
+  state.envChart.data.datasets[0].data = rows.map((r) => sanitizeEnvValue(r.temp));
+  state.envChart.data.datasets[1].data = rows.map((r) => sanitizeEnvValue(r.hum));
+  state.envChart.update("none");
   updateChartStatsAndSparklines();
 }
 
@@ -1078,7 +1293,7 @@ function syncChartThresholdLines(dev) {
   if (count === 0) return;
   state.gasChart.data.datasets[2].data = Array(count).fill(dev.thresholds.warn);
   state.gasChart.data.datasets[3].data = Array(count).fill(dev.thresholds.danger);
-  state.gasChart.update();
+  state.gasChart.update("none");
 }
 
 function appendRealtimePoint(evt) {
@@ -1087,9 +1302,9 @@ function appendRealtimePoint(evt) {
   if (!dev || dev.deviceId !== evt.deviceId) return;
 
   const range = getSelectedChartRange();
-  const isLive = range === "live";
+  const cfg = getChartWindowConfig(range);
   const pointTsMs = evt.ts ? new Date(evt.ts).getTime() : Date.now();
-  const label = formatChartLabel(evt.ts);
+  const label = formatChartLabel(evt.ts || new Date(pointTsMs).toISOString());
 
   state.chartTimestamps.push(pointTsMs);
   state.gasChart.data.labels.push(label);
@@ -1099,32 +1314,25 @@ function appendRealtimePoint(evt) {
   state.gasChart.data.datasets[3].data.push(dev.thresholds.danger);
 
   state.envChart.data.labels.push(label);
-  state.envChart.data.datasets[0].data.push(evt.temp);
-  state.envChart.data.datasets[1].data.push(evt.hum);
+  state.envChart.data.datasets[0].data.push(sanitizeEnvValue(evt.temp));
+  state.envChart.data.datasets[1].data.push(sanitizeEnvValue(evt.hum));
 
-  if (isLive) {
-    const MAX_LIVE_POINTS = 120;
-    while (state.chartTimestamps.length > MAX_LIVE_POINTS) {
-      state.chartTimestamps.shift();
-      state.gasChart.data.labels.shift();
-      state.gasChart.data.datasets.forEach((ds) => ds.data.shift());
-      state.envChart.data.labels.shift();
-      state.envChart.data.datasets.forEach((ds) => ds.data.shift());
-    }
-  } else {
-    const minutes = parseInt(range, 10) || 15;
-    const cutoff = pointTsMs - minutes * 60 * 1000;
-    while (state.chartTimestamps.length > 1 && state.chartTimestamps[0] < cutoff) {
-      state.chartTimestamps.shift();
-      state.gasChart.data.labels.shift();
-      state.gasChart.data.datasets.forEach((ds) => ds.data.shift());
-      state.envChart.data.labels.shift();
-      state.envChart.data.datasets.forEach((ds) => ds.data.shift());
-    }
+  // Sliding window trim: keep BOTH time window and maxPoints bounded so the timeline continuously scrolls
+  const cutoff = pointTsMs - cfg.windowMs;
+  while (
+    state.chartTimestamps.length > 1 &&
+    (state.chartTimestamps[0] < cutoff ||
+      (cfg.maxPoints && state.chartTimestamps.length > cfg.maxPoints))
+  ) {
+    state.chartTimestamps.shift();
+    state.gasChart.data.labels.shift();
+    state.gasChart.data.datasets.forEach((ds) => ds.data.shift());
+    state.envChart.data.labels.shift();
+    state.envChart.data.datasets.forEach((ds) => ds.data.shift());
   }
 
-  state.gasChart.update();
-  state.envChart.update();
+  state.gasChart.update("none");
+  state.envChart.update("none");
   updateChartStatsAndSparklines();
 }
 
@@ -1298,8 +1506,9 @@ function handleWsEvent(evt) {
         level: evt.level,
       };
       dev.isOnline = true;
-      renderOverview();
-      if (state.activeTab === "detail" && state.selectedDeviceId === evt.deviceId) {
+      if (state.activeTab === "overview") {
+        renderOverview();
+      } else if (state.activeTab === "detail" && state.selectedDeviceId === evt.deviceId) {
         renderDeviceDetail();
         appendRealtimePoint(evt);
       }

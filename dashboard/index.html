@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AirGuard IoT — Giám sát chất lượng không khí</title>
-  <link rel="stylesheet" href="styles.css?v=1.5.0" />
+  <link rel="stylesheet" href="styles.css?v=1.6.0" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -299,10 +299,15 @@
             <div class="tb-col-main">
               <div class="card chart-card">
                 <div class="panel-header compact">
-                  <h3>MQ-135 &amp; MQ-2 theo thời gian</h3>
+                  <div class="chart-title-group">
+                    <h3>MQ-135 &amp; MQ-2 theo thời gian</h3>
+                    <span id="live-badge" class="live-badge"><span class="live-dot"></span>LIVE</span>
+                  </div>
                   <div class="actions-row">
                     <select id="history-range-select" aria-label="Lọc theo thời gian">
-                      <option value="live" selected>Trực tiếp (Liên tục)</option>
+                      <option value="live30">Trực tiếp · 30 giây</option>
+                      <option value="live" selected>Trực tiếp · 60 giây</option>
+                      <option value="live120">Trực tiếp · 2 phút</option>
                       <option value="5">5 phút gần nhất</option>
                       <option value="15">15 phút gần nhất</option>
                       <option value="60">1 giờ gần nhất</option>
@@ -316,6 +321,7 @@
                   <canvas id="gas-chart"></canvas>
                 </div>
                 <div class="chart-stats-bar">
+                  <span>Cửa sổ: <strong id="chart-window-label">60 giây</strong></span>
                   <span>TB MQ-135: <strong id="avg-mq135">-</strong></span>
                   <span>TB MQ-2: <strong id="avg-mq2">-</strong></span>
                   <span>Số mẫu: <strong id="chart-sample-count">0</strong></span>
@@ -324,10 +330,17 @@
 
               <div class="card chart-card">
                 <div class="panel-header compact">
-                  <h3>Nhiệt độ (°C) &amp; Độ ẩm (%)</h3>
+                  <div class="chart-title-group">
+                    <h3>DHT11 · Nhiệt độ (°C) &amp; Độ ẩm (%)</h3>
+                    <span id="env-live-badge" class="live-badge"><span class="live-dot"></span>LIVE</span>
+                  </div>
                 </div>
                 <div class="chart-wrap chart-wrap-sm">
                   <canvas id="env-chart"></canvas>
+                </div>
+                <div class="chart-stats-bar">
+                  <span>TB Nhiệt độ: <strong id="avg-temp">-</strong></span>
+                  <span>TB Độ ẩm: <strong id="avg-hum">-</strong></span>
                 </div>
               </div>
             </div>
@@ -501,6 +514,6 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="app.js?v=1.5.1"></script>
+  <script src="app.js?v=1.6.0"></script>
 </body>
 </html>

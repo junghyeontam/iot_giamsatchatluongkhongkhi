@@ -3,5 +3,12 @@ version = 1
 firmware = '.pio/build/esp32dev/firmware.bin'
 elf = '.pio/build/esp32dev/firmware.elf'
 
-# Mo comment dong duoi neu muon ket noi Wokwi VS Code voi Mosquitto local qua cong RFC2217
+# Custom DC Exhaust Fan chip (bien dich thanh WASM khi chay tren VS Code / Wokwi CLI:
+#   wokwi-cli chip compile dc-fan.chip.c -o dc-fan.chip.wasm
+# Tren Wokwi Web: tao Custom Chip ten `dc-fan` va dan dc-fan.chip.json + dc-fan.chip.c)
+[[chip]]
+name = 'dc-fan'
+binary = 'dc-fan.chip.wasm'
+
+# Mo comment dong duoi neu muon noi Wokwi VS Code voi Mosquitto local qua cong RFC2217
 # rfc2217ServerPort = 4000

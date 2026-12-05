@@ -51,7 +51,7 @@
 #define PIN_MQ135               35  // ADC1 - General air quality & smoke
 #define PIN_DHT                 4   // DHT11 (Wokwi: DHT22) DATA + 10k pull-up
 #define PIN_RELAY_FAN           26  // Exhaust fan relay IN
-#define PIN_BUZZER              27  // Alarm buzzer + red indicator LED
+#define PIN_BUZZER              27  // Alarm buzzer (piezo on Wokwi)
 #define PIN_OLED_SDA            21  // I2C SDA
 #define PIN_OLED_SCL            22  // I2C SCL
 
@@ -367,7 +367,7 @@ static void updateBuzzerOutput(bool on) {
         lastSirenToggleMs = 0;
         return;
     }
-    // Dual-tone alarm for Wokwi passive piezo buzzer (also keeps parallel red ALARM LED lit)
+    // Dual-tone alarm for Wokwi passive piezo buzzer
     unsigned long now = millis();
     if (lastSirenToggleMs == 0 || (now - lastSirenToggleMs >= 350UL)) {
         lastSirenToggleMs = now;
