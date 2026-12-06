@@ -35,9 +35,11 @@ Hệ thống IoT hoàn chỉnh giám sát chất lượng không khí (**MQ-135*
 │   └── requirements.txt    # Danh sách thư viện Python
 ├── dashboard/              # Giao diện Web Dashboard (HTML/CSS/Vanilla JS + Chart.js)
 ├── db/                     # Script SQL khởi tạo & migration cho SQL Server (001 → 005)
-├── firmware/esp32/         # Mã nguồn Firmware ESP32 (Arduino IDE / PlatformIO)
-│   ├── include/            # config.h, secrets.h.example, sensors.h, control.h, mqtt_client.h, config_store.h
-│   └── src/                # main.ino, sensors.cpp, control.cpp, mqtt_client.cpp, config_store.cpp
+├── firmware/esp32/         # Mã nguồn Firmware ESP32 (chuẩn Arduino IDE Sketch)
+│   └── AirGuard_ESP32/     # Mở trực tiếp AirGuard_ESP32.ino trong Arduino IDE để nạp
+│       ├── AirGuard_ESP32.ino
+│       ├── config.h, secrets.h, secrets.h.example
+│       └── sensors.*, control.*, mqtt_client.*, config_store.*
 ├── mqtt/                   # Cấu hình Mosquitto Broker (mosquitto.conf, acl.txt)
 ├── tools/                  # Công cụ mô phỏng ESP32 (simulate_esp32.py) không cần mạch thật
 ├── wokwi/                  # Cấu hình mô phỏng mạch trên Wokwi
@@ -146,18 +148,16 @@ Sau khi khởi động thành công:
 
 ### Bước 5: Nạp Firmware cho ESP32 bằng Arduino IDE
 
-1. Tạo một thư mục sketch tên `AirGuard_ESP32` (ví dụ `D:\Arduino\AirGuard_ESP32`).
-2. Copy thư mục `firmware/esp32/include/` và `firmware/esp32/src/` vào `AirGuard_ESP32/`.
-3. Di chuyển file `src/main.ino` ra ngoài thư mục gốc `AirGuard_ESP32/`, đổi tên thành `AirGuard_ESP32.ino` và đổi 6 dòng `#include "../include/..."` đầu file thành `#include "include/..."`.
-4. Trong `AirGuard_ESP32/include/`:
-   - Copy `secrets.h.example` thành `secrets.h` rồi điền `WIFI_SSID`, `WIFI_PASS`, `DEVICE_ID` (`esp32-01`), `DEVICE_TOKEN` (lấy ở Bước 4) và `MQTT_PASS` (trùng `MQTT_PASSWORD`).
-   - Mở `config.h`, sửa `MQTT_HOST` thành **địa chỉ IPv4 LAN của máy tính chạy Backend/Mosquitto** (kiểm tra bằng lệnh `ipconfig`).
-5. Trong Arduino IDE, cài các thư viện qua **Library Manager**:
+1. Mở trực tiếp file `firmware/esp32/AirGuard_ESP32/AirGuard_ESP32.ino` bằng **Arduino IDE 2.x** (tất cả file `.h` và `.cpp` đã nằm sẵn đúng chuẩn sketch, không cần copy thủ công).
+2. Kiểm tra cấu hình trong các tab cùng thư mục `AirGuard_ESP32/`:
+   - `secrets.h` (hoặc copy từ `secrets.h.example`): điền `WIFI_SSID`, `WIFI_PASS`, `DEVICE_ID` (`esp32-01`), `DEVICE_TOKEN` (lấy ở Bước 4) và `MQTT_PASS` (trùng `MQTT_PASSWORD`).
+   - `config.h`: sửa `MQTT_HOST` thành **địa chỉ IPv4 LAN của máy tính chạy Backend/Mosquitto** (kiểm tra bằng lệnh `ipconfig`).
+3. Trong Arduino IDE, cài các thư viện qua **Library Manager**:
    - `PubSubClient`
    - `ArduinoJson` (v7)
    - `DHT sensor library` (Adafruit)
    - `Adafruit SSD1306` & `Adafruit GFX Library`
-6. Chọn Board **ESP32 Dev Module**, chọn đúng cổng **COM** của mạch, bấm **Upload (→)**.
+4. Chọn Board **ESP32 Dev Module**, chọn đúng cổng **COM** của mạch, bấm **Upload (→)**.
 
 ---
 

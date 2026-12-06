@@ -1,5 +1,5 @@
-#include "../include/config_store.h"
-#include "../include/config.h"
+#include "config_store.h"
+#include "config.h"
 
 #include <Preferences.h>
 

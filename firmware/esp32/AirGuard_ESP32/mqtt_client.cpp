@@ -1,6 +1,6 @@
-#include "../include/mqtt_client.h"
-#include "../include/config.h"
-#include "../include/secrets.h"
+#include "mqtt_client.h"
+#include "config.h"
+#include "secrets.h"
 
 #include <ArduinoJson.h>
 #include <PubSubClient.h>

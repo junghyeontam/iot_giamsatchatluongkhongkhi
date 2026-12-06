@@ -1,5 +1,5 @@
-#include "../include/control.h"
-#include "../include/config.h"
+#include "control.h"
+#include "config.h"
 
 static void writeRelay(bool on) {
 #if RELAY_ACTIVE_LOW

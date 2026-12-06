@@ -5,12 +5,12 @@
 #include <Adafruit_SSD1306.h>
 #include <time.h>
 
-#include "../include/config.h"
-#include "../include/secrets.h"
-#include "../include/config_store.h"
-#include "../include/sensors.h"
-#include "../include/control.h"
-#include "../include/mqtt_client.h"
+#include "config.h"
+#include "secrets.h"
+#include "config_store.h"
+#include "sensors.h"
+#include "control.h"
+#include "mqtt_client.h"
 
 static Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
 static bool oledReady = false;

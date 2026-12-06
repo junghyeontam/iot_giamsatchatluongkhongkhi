@@ -6,7 +6,6 @@
 *.pdf
 
 # Secrets & environment
-firmware/esp32/include/secrets.h
 backend/.env
 appsettings.*.json
 *.env

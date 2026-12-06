@@ -1,5 +1,5 @@
-#include "../include/sensors.h"
-#include "../include/config.h"
+#include "sensors.h"
+#include "config.h"
 
 #include <DHT.h>
 

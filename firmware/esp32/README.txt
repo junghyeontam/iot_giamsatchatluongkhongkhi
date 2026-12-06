@@ -17,15 +17,13 @@ So do chan GPIO mac dinh (include/config.h):
 - Coi bao dong:        GPIO27
 - OLED SSD1306 (I2C):  SDA=GPIO21, SCL=GPIO22 (dia chi 0x3C)
 
-Thiet lap truoc khi nap code:
-1. Sao chep include/secrets.h.example thanh include/secrets.h va dien:
+Thiet lap truoc khi nap code (Arduino IDE):
+1. Mo truc tiep file: AirGuard_ESP32/AirGuard_ESP32.ino bang Arduino IDE 2.x.
+2. Kiem tra file AirGuard_ESP32/secrets.h (hoac sao chep tu secrets.h.example) va dien:
    WIFI_SSID, WIFI_PASS, DEVICE_ID, DEVICE_TOKEN, MQTT_PASS.
-   (KHONG commit include/secrets.h)
-2. Sua MQTT_HOST trong include/config.h thanh dia chi IP LAN cua may chay Mosquitto.
-3. Neu module relay kich muc thap (Active LOW), doi RELAY_ACTIVE_LOW thanh 1 trong include/config.h.
-4. Bien dich va nap:
-   - PlatformIO: cau hinh board = esp32dev, framework = arduino, dat include/ va src/ nhu cau truc repo.
-   - Arduino IDE: sao chep cac file trong include/ vao cung thu muc voi src/main.ino (doi ten thu muc sketch thanh main) roi nap cho ESP32 Dev Module.
+3. Sua MQTT_HOST trong AirGuard_ESP32/config.h thanh dia chi IP LAN cua may chay Mosquitto.
+4. Neu module relay kich muc thap (Active LOW), doi RELAY_ACTIVE_LOW thanh 1 trong config.h.
+5. Chon Board: ESP32 Dev Module, chon dung cong COM, bam Upload.
 
 Luu y an toan phan cung (xem them docs/hardware.md):
 - Ca MQ-135 va MQ-2 phai noi qua mach chia ap xuong <= 3.3V vao ADC1 (GPIO34, GPIO35).
