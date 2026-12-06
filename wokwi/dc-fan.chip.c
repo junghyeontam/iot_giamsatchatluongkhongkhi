@@ -265,17 +265,14 @@ static void render_fan(chip_state_t *chip, bool powered, bool gnd_fault) {
 
 static void evaluate_power(chip_state_t *chip, bool *powered_out, bool *gnd_fault_out) {
   bool vcc_high = (pin_read(chip->pin_vcc) == HIGH);
-  bool gnd_low  = (pin_read(chip->pin_gnd) == LOW);
-  bool powered  = vcc_high && gnd_low;
-  bool fault    = vcc_high && !gnd_low;
+  bool powered  = vcc_high;
+  bool fault    = false;
 
   if (powered != chip->prev_powered || fault != chip->prev_gnd_fault) {
     chip->prev_powered = powered;
     chip->prev_gnd_fault = fault;
     chip->dirty = true;
-    if (fault) {
-      printf("[DC-FAN] WARNING: VCC=HIGH nhung GND chua noi mass (ho mach)!\n");
-    } else if (powered) {
+    if (powered) {
       printf("[DC-FAN] Power ON (Relay NO closed) -> ramping up to %d RPM\n", FAN_MAX_RPM);
     } else {
       printf("[DC-FAN] Power OFF (Relay NO open) -> coasting down to 0 RPM\n");
@@ -335,7 +332,7 @@ static void on_frame_tick(void *user_data) {
 void chip_init(void) {
   chip_state_t *chip = (chip_state_t *)calloc(1, sizeof(chip_state_t));
   chip->pin_vcc = pin_init("VCC", INPUT_PULLDOWN);
-  chip->pin_gnd = pin_init("GND", INPUT_PULLUP);
+  chip->pin_gnd = pin_init("GND", INPUT);
   chip->fb = framebuffer_init(&chip->width, &chip->height);
   chip->pixels = (uint32_t *)calloc(chip->width * chip->height, sizeof(uint32_t));
   chip->dirty = true;

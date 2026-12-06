@@ -23,7 +23,7 @@
       "top": -65,
       "left": -425,
       "attrs": {
-        "ppm": "150",
+        "ppm": "0.1",
         "threshold": "4.4"
       }
     },
@@ -33,7 +33,7 @@
       "top": 45,
       "left": -425,
       "attrs": {
-        "ppm": "180",
+        "ppm": "0.1",
         "threshold": "4.4"
       }
     },
@@ -140,7 +140,7 @@
       "top": 122,
       "left": -465,
       "attrs": {
-        "text": "Mach that: cau chia ap\nR1=10k / R2=20k (<=3.3V)"
+        "text": "Mach that: 4x R=10k\n(2 cau chia ap 1:1 <=2.5V)"
       }
     },
     {

@@ -64,7 +64,7 @@ SensorReading sensorsRead() {
 
     // 1. Read DHT11 respecting DHT_MIN_INTERVAL_MS (2000 ms), invalidate after consecutive failures
     unsigned long now = millis();
-    if (!hasValidDht || (now - lastDhtReadMs >= DHT_MIN_INTERVAL_MS)) {
+    if (lastDhtReadMs == 0 || (now - lastDhtReadMs >= DHT_MIN_INTERVAL_MS)) {
         float t = dht.readTemperature();
         float h = dht.readHumidity();
         lastDhtReadMs = now;

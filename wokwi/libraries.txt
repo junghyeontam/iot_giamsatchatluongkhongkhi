@@ -1,6 +1,4 @@
 # Wokwi Library List (copy into Library Manager / libraries.txt on wokwi.com)
 Adafruit SSD1306
 Adafruit GFX Library
-DHT sensor library for ESPx
-PubSubClient
-ArduinoJson
+DHT sensor library
